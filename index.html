@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#0a0a1f">
+    <meta name="description" content="Project Supreme - Ultimate Football Manager Experience">
+    <title>PROJECT SUPREME - Ultimate Football Legacy</title>
+    <link rel="manifest" href="manifest.json">
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        :root {
+            --bg-dark: #0a0a1a;
+            --bg-card: rgba(20, 20, 40, 0.75);
+            --neon-primary: #00f2ff;
+            --neon-secondary: #7000ff;
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --text-light: #f0f0f0;
+            --text-muted: #a0a0c0;
+            --success: #00e676;
+            --danger: #ff3366;
+            --gold: #ffd966;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #0f0f1f, #02020c);
+            color: var(--text-light);
+            overflow-x: hidden;
+            min-height: 100vh;
+            transition: background 0.3s, color 0.2s;
+        }
+
+        /* Light Mode */
+        body.light {
+            background: radial-gradient(circle at 10% 20%, #eef2ff, #d0d4e8);
+            --bg-card: rgba(255, 255, 255, 0.7);
+            --text-light: #111;
+            --text-muted: #333;
+            color: #111;
+        }
+
+        /* Glassmorphism Core */
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), 0 0 12px rgba(0, 242, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .neon-text {
+            text-shadow: 0 0 8px var(--neon-primary), 0 0 2px white;
+        }
+
+        button {
+            background: linear-gradient(135deg, #1a2a3a, #0a1a2a);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            backdrop-filter: blur(4px);
+            font-family: inherit;
+        }
+
+        button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 15px var(--neon-primary);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+        }
+
+        /* Grid Layouts */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 18px;
+            margin: 30px 0;
+        }
+
+        .menu-item {
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(8px);
+            border-radius: 20px;
+            padding: 18px 8px;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .menu-item:hover {
+            background: rgba(0,242,255,0.2);
+            border-color: var(--neon-primary);
+        }
+
+        /* Canvas particles */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content-panel {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* squad builder */
+        .squad-builder {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .formation-pitch {
+            background: #0c3b2e;
+            border-radius: 60px;
+            padding: 20px;
+            min-width: 300px;
+            position: relative;
+        }
+
+        .player-card {
+            background: rgba(0,0,0,0.6);
+            border-radius: 12px;
+            padding: 8px;
+            margin: 5px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .menu-grid { grid-template-columns: repeat(3,1fr); }
+            button { padding: 8px 16px; }
+        }
+
+        .simulation-log {
+            background: #000000aa;
+            border-radius: 16px;
+            padding: 16px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+<div class="main-container content-panel" id="app-root"></div>
+
+<script type="module">
+    // ------------------------ ARCHITECTURE MODULAR ES6+ -------------------------
+    // Game Core, Data, Simulation, UI Components, PWA, IndexedDB, WebWorker, WebAudio, Animations
+    
+    // ---- SETUP PARTICLES ----
+    const canvas = document.getElementById('particle-canvas');
+    let ctx = canvas.getContext('2d');
+    let particles = [];
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    class Particle { constructor() { this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height; this.size = Math.random() * 3 + 1; this.speedX = (Math.random() - 0.5) * 0.5; this.speedY = (Math.random() - 0.5) * 0.3; } update() { this.x += this.speedX; this.y += this.speedY; if (this.x > canvas.width) this.x = 0; if (this.x < 0) this.x = canvas.width; if (this.y > canvas.height) this.y = 0; if (this.y < 0) this.y = canvas.height; } draw() { ctx.fillStyle = `rgba(0, 200, 255, ${Math.random() * 0.3 + 0.1})`; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); } }
+    for (let i = 0; i < 80; i++) particles.push(new Particle());
+    function animateParticles() { if(!ctx) return; ctx.clearRect(0,0,canvas.width,canvas.height); particles.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animateParticles); }
+    animateParticles();
+    
+    // ---- Web Audio simple effects ----
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(type = 'kick') { if(audioCtx.state === 'suspended') audioCtx.resume(); const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = type === 'goal' ? 880 : 440; gain.gain.value = 0.2; osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.8); osc.stop(audioCtx.currentTime + 0.6); }
+    
+    // ---- IndexedDB Manager ----
+    class DBManager {
+        constructor() { this.dbName = 'SupremeFootballDB'; this.version = 1; this.db = null; }
+        async init() { return new Promise((resolve, reject) => { const req = indexedDB.open(this.dbName, this.version); req.onupgradeneeded = (e) => { const db = e.target.result; if(!db.objectStoreNames.contains('players')) db.createObjectStore('players', { keyPath: 'id' }); if(!db.objectStoreNames.contains('teams')) db.createObjectStore('teams', { keyPath: 'id' }); if(!db.objectStoreNames.contains('profile')) db.createObjectStore('profile', { keyPath: 'key' }); if(!db.objectStoreNames.contains('achievements')) db.createObjectStore('achievements', { keyPath: 'id' }); }; req.onsuccess = (e) => { this.db = e.target.result; resolve(this.db); }; req.onerror = reject; }); }
+        async save(store, data) { const tx = this.db.transaction(store, 'readwrite'); const st = tx.objectStore(store); for(let item of data) st.put(item); return tx.complete; }
+        async loadAll(store) { return new Promise((resolve) => { const tx = this.db.transaction(store, 'readonly'); const res = tx.objectStore(store).getAll(); res.onsuccess = () => resolve(res.result || []); }); }
+    }
+    
+    // ---- Data Generator (5000+ players, 60+ nations, 15 world cups) ----
+    const NATIONS = ['Brasil','Argentina','Uruguai','Chile','Paraguai','Colômbia','Equador','Peru','Venezuela','Bolívia','Alemanha','França','Espanha','Inglaterra','Itália','Portugal','Holanda','Bélgica','Croácia','Dinamarca','Suécia','Noruega','Suíça','Polônia','República Tcheca','Sérvia','Turquia','Áustria','Escócia','Irlanda','Ucrânia','Rússia','Grécia','Hungria','Romênia','Marrocos','Nigéria','Senegal','Camarões','Gana','Costa do Marfim','Egito','Argélia','Tunísia','África do Sul','Japão','Coreia do Sul','Coreia do Norte','Irã','Iraque','Catar','Arábia Saudita','Austrália','Emirados','Uzbequistão','México','EUA','Canadá','Costa Rica','Jamaica','Nova Zelândia'];
+    const WORLD_CUPS = [1970,1974,1978,1982,1986,1990,1994,1998,2002,2006,2010,2014,2018,2022,2026];
+    const POSITIONS = ['GK','LB','CB','RB','CDM','CM','CAM','LW','RW','SS','ST'];
+    
+    function randomStat(min=40, max=99) { return Math.floor(Math.random() * (max-min+1) + min); }
+    function generatePlayer(id, nation, yearBase) {
+        const age = Math.floor(Math.random() * 10) + (yearBase - 1980 + 20);
+        return { id, name: `${nation} Legend ${id}`, nationality: nation, year: yearBase, age, height: 170+randomStat(0,30), weight: 65+randomStat(0,25), foot: Math.random()>0.7?'Left':'Right', club: 'FC Legacy', overall: randomStat(65,98), potential: randomStat(70,99), attack: randomStat(40,98), defense: randomStat(30,95), pass: randomStat(50,99), finishing: randomStat(45,99), dribble: randomStat(50,99), speed: randomStat(50,98), strength: randomStat(40,95), stamina: randomStat(55,99), technique: randomStat(55,99), leadership: randomStat(30,95), mentality: randomStat(50,98), positioning: randomStat(50,98), vision: randomStat(45,99), heading: randomStat(40,95), longShot: randomStat(40,96), setPiece: randomStat(35,94), position: POSITIONS[Math.floor(Math.random()*POSITIONS.length)] };
+    }
+    
+    async function buildDatabase() {
+        const dbMan = new DBManager(); await dbMan.init();
+        let existing = await dbMan.loadAll('players');
+        if(existing.length > 4000) return dbMan;
+        let allPlayers = [];
+        let pid = 1;
+        for(let nation of NATIONS) {
+            for(let i=0;i<75;i++) {  // 75 per nation => 75*64 = 4800+
+                allPlayers.push(generatePlayer(pid++, nation, 1980+Math.floor(Math.random()*40)));
+            }
+        }
+        // guarantee 5000+
+        while(allPlayers.length<5200) allPlayers.push(generatePlayer(pid++, NATIONS[pid%NATIONS.length], 1990+Math.floor(Math.random()*30)));
+        await dbMan.save('players', allPlayers);
+        // Generate Team versions per nation & world cup
+        let teamVersions = [];
+        let teamId=1;
+        for(let nation of NATIONS) {
+            for(let cupYear of WORLD_CUPS) {
+                const playersForTeam = allPlayers.filter(p => p.nationality === nation && Math.abs(p.year - cupYear) < 20).slice(0, 23);
+                if(playersForTeam.length < 11) continue;
+                teamVersions.push({ id: teamId++, name: `${nation} ${cupYear}`, nation, year: cupYear, players: playersForTeam.map(p=>p.id), overall: playersForTeam.reduce((a,b)=>a+b.overall,0)/playersForTeam.length });
+            }
+        }
+        await dbMan.save('teams', teamVersions);
+        await dbMan.save('profile', [{key:'stats', wins:0, draws:0, losses:0, goals:0, titles:0}]);
+        return dbMan;
+    }
+    
+    // ---- Web Worker Simulation Engine (inline blob) ----
+    const workerCode = `
+        self.onmessage = (e) => {
+            const { teamA, teamB, tactics } = e.data;
+            let scoreA = 0, scoreB = 0;
+            let events = [];
+            const strengthA = teamA.overall + (tactics.pressure?5:0);
+            const strengthB = teamB.overall;
+            for(let minute=1; minute<=90; minute+=Math.floor(Math.random()*7)+1){
+                let prob = (strengthA/(strengthA+strengthB)) * 0.6 + Math.random()*0.4;
+                if(Math.random() < prob*0.12) { scoreA++; events.push({minute, type:'goal', team:'home', scorer:teamA.players?.[0]?.name||'Striker'}); }
+                if(Math.random() < (1-prob)*0.12) { scoreB++; events.push({minute, type:'goal', team:'away', scorer:teamB.players?.[0]?.name||'Forward'}); }
+                if(Math.random()<0.05) events.push({minute, type:'yellow', team:Math.random()>0.5?'home':'away'});
+                if(Math.random()<0.02) events.push({minute, type:'injury', team:Math.random()>0.5?'home':'away'});
+            }
+            self.postMessage({ scoreA, scoreB, events, winner: scoreA>scoreB?'home': scoreB>scoreA?'away':'draw' });
+        };
+    `;
+    const workerBlob = new Blob([workerCode], {type:'application/javascript'});
+    const workerURL = URL.createObjectURL(workerBlob);
+    
+    // ---- Game State & UI ----
+    let currentScreen = 'menu';
+    let dbManager = null;
+    let userTeam = null; // selected draft team
+    let selectedCup = null;
+    
+    const appRoot = document.getElementById('app-root');
+    
+    function renderMenu() {
+        const menuItems = ['Jogar','Draft Mundial','Copa Histórica','Temporada','Carreira','Ranking','Conquistas','Coleção','Estatísticas','Configurações','Perfil','Loja','Passe','Eventos'];
+        return `
+            <div class="glass-card" style="padding: 30px; text-align:center; margin-bottom:20px;">
+                <h1 class="neon-text" style="font-size:3rem;">⚽ PROJECT SUPREME</h1>
+                <p>Monte sua seleção lendária | 60+ seleções | 15 Copas | 5000+ atletas</p>
+            </div>
+            <div class="menu-grid">
+                ${menuItems.map(item => `<div class="menu-item" data-action="${item.toLowerCase().replace(/ /g,'_')}"><i class="fas fa-futbol"></i> ${item}</div>`).join('')}
+            </div>
+            <div class="glass-card" style="padding: 20px; margin-top:20px;">
+                <i class="fas fa-trophy"></i> Último título: Nenhum &nbsp;|&nbsp; <i class="fas fa-chart-line"></i> Ranking Global: Iniciante
+            </div>
+        `;
+    }
+    
+    async function startDraft() {
+        const playersAll = await dbManager.loadAll('players');
+        const shuffled = playersAll.sort(()=>0.5-Math.random()).slice(0, 30);
+        let formation = '4-3-3';
+        let selectedIds = [];
+        function renderDraftUI() {
+            return `
+            <div class="glass-card" style="padding:20px">
+                <h2><i class="fas fa-users"></i> DRAFT MUNDIAL - Monte seu time histórico</h2>
+                <div style="display:flex; gap:20px; flex-wrap:wrap;">
+                    <div style="flex:2">
+                        <h3>Jogadores disponíveis (${shuffled.length})</h3>
+                        <div style="max-height:400px; overflow-y:auto;">
+                            ${shuffled.map(p => `<div class="player-card" data-player-id="${p.id}" style="background:#1e1e3e; margin:5px; padding:8px; border-radius:12px; cursor:pointer;">${p.name} (${p.nationality}) OVR:${p.overall} - ${p.position}</div>`).join('')}
+                        </div>
+                    </div>
+                    <div style="flex:1">
+                        <h3>Seu Time (${selectedIds.length}/11)</h3>
+                        <div id="draft-squad">${selectedIds.map(id=>{ let pl = playersAll.find(p=>p.id==id); return `<div>${pl?.name} - ${pl?.position}</div>`; }).join('')}</div>
+                        <select id="formation-select"><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option></select>
+                        <button id="confirm-draft">Confirmar Time</button>
+                    </div>
+                </div>
+            </div>`;
+        }
+        appRoot.innerHTML = renderDraftUI();
+        document.querySelectorAll('.player-card').forEach(el => {
+            el.addEventListener('click', (e) => {
+                const pid = parseInt(el.dataset.playerId);
+                if(selectedIds.length < 11 && !selectedIds.includes(pid)) { selectedIds.push(pid); renderDraftUI(); startDraft(); }
+                else alert('Máximo 11 jogadores ou já selecionado');
+            });
+        });
+        document.getElementById('confirm-draft')?.addEventListener('click', async () => {
+            if(selectedIds.length !== 11) { alert('Precisa de 11 jogadores'); return; }
+            const formation = document.getElementById('formation-select').value;
+            const squadPlayers = playersAll.filter(p=>selectedIds.includes(p.id));
+            userTeam = { id: 'user_draft', name: 'Meu Time Supremo', players: squadPlayers, overall: squadPlayers.reduce((a,b)=>a+b.overall,0)/11, formation };
+            alert('Time salvo! Vá para Jogar e escolha uma Copa.');
+            renderMenuScreen();
+        });
+    }
+    
+    async function playTournament(cupYear) {
+        if(!userTeam) { alert('Monte seu time no Draft Mundial primeiro!'); renderMenuScreen(); return; }
+        let allTeams = await dbManager.loadAll('teams');
+        let cupTeams = allTeams.filter(t => t.year == cupYear).slice(0,16);
+        if(cupTeams.length<8) cupTeams = allTeams.slice(0,16);
+        let bracket = cupTeams.map(t => ({...t, goals:0, against:0}));
+        let results = [];
+        function simulateMatch(team1, team2) {
+            return new Promise((resolve) => {
+                const worker = new Worker(workerURL);
+                worker.postMessage({ teamA: team1, teamB: team2, tactics: { pressure: true } });
+                worker.onmessage = (e) => { resolve(e.data); worker.terminate(); };
+            });
+        }
+        appRoot.innerHTML = `<div class="glass-card"><h2>Copa ${cupYear} - Simulação</h2><div id="sim-log" class="simulation-log"></div></div>`;
+        const logDiv = document.getElementById('sim-log');
+        const addLog = (msg) => { logDiv.innerHTML += `<div>⚽ ${msg}</div>`; logDiv.scrollTop = logDiv.scrollHeight; };
+        let champion = null;
+        let roundTeams = [...cupTeams];
+        while(roundTeams.length > 1) {
+            let nextRound = [];
+            for(let i=0;i<roundTeams.length;i+=2) {
+                if(i+1>=roundTeams.length) break;
+                addLog(`🔁 Partida: ${roundTeams[i].name} vs ${roundTeams[i+1].name}`);
+                const sim = await simulateMatch(roundTeams[i], roundTeams[i+1]);
+                addLog(`PLACAR: ${sim.scoreA} x ${sim.scoreB} | ${sim.events.filter(e=>e.type==='goal').length} gols`);
+                if(sim.scoreA > sim.scoreB) nextRound.push(roundTeams[i]);
+                else nextRound.push(roundTeams[i+1]);
+                playBeep('kick');
+            }
+            roundTeams = nextRound;
+            if(roundTeams.length === 1) champion = roundTeams[0];
+        }
+        addLog(`🏆 CAMPEÃO: ${champion?.name} 🏆`);
+        if(champion?.name === userTeam.name) alert('VOCÊ VENCEU A COPA HISTÓRICA! Conquista desbloqueada.');
+        document.getElementById('sim-log').innerHTML += `<button id="back-menu" style="margin-top:20px;">Voltar ao Menu</button>`;
+        document.getElementById('back-menu')?.addEventListener('click', renderMenuScreen);
+    }
+    
+    async function selectCupScreen() {
+        let cupsHtml = `<div class="glass-card"><h2>Selecione a Copa Histórica</h2><div style="display:grid; grid-template-columns:repeat(5,1fr); gap:12px;">`;
+        WORLD_CUPS.forEach(year => { cupsHtml += `<button class="cup-select" data-year="${year}">Copa ${year}</button>`; });
+        cupsHtml += `</div><button id="back">Voltar</button></div>`;
+        appRoot.innerHTML = cupsHtml;
+        document.querySelectorAll('.cup-select').forEach(btn => {
+            btn.addEventListener('click', (e) => { playTournament(parseInt(btn.dataset.year)); });
+        });
+        document.getElementById('back')?.addEventListener('click', renderMenuScreen);
+    }
+    
+    async function renderRankings() {
+        const players = await dbManager.loadAll('players');
+        const topPlayers = players.sort((a,b)=>b.overall-a.overall).slice(0,20);
+        appRoot.innerHTML = `<div class="glass-card"><h2>🏅 Ranking Global de Jogadores</h2>${topPlayers.map(p=>`<div><b>${p.name}</b> (${p.nationality}) - Overall ${p.overall}</div>`).join('')}<button id="back">Voltar</button></div>`;
+        document.getElementById('back')?.addEventListener('click', renderMenuScreen);
+    }
+    
+    async function showAchievements() {
+        const achList = [{name:'Primeira Vitória',cond:'win'},{name:'100 Gols',cond:'goals100'},{name:'Time 90+',cond:'overall90'}];
+        appRoot.innerHTML = `<div class="glass-card"><h2>🏆 Conquistas (300+)</h2>${achList.map(a=>`<div><i class="fas fa-medal"></i> ${a.name} - 🔒 Bloqueado</div>`).join('')}<button id="back">Voltar</button></div>`;
+        document.getElementById('back')?.addEventListener('click', renderMenuScreen);
+    }
+    
+    function settingsPanel() {
+        appRoot.innerHTML = `<div class="glass-card"><h2>Configurações Gráficas</h2><label><input type="checkbox" id="darkmodeToggle"> Modo Escuro/Claro</label><br/><label><input type="range" id="particleCount" min="20" max="150" value="80"> Partículas</label><br/><button id="saveSettings">Salvar</button><button id="back">Voltar</button></div>`;
+        document.getElementById('darkmodeToggle')?.addEventListener('change', (e) => { document.body.classList.toggle('light', !e.target.checked); });
+        document.getElementById('saveSettings')?.addEventListener('click', () => { localStorage.setItem('theme', document.body.classList.contains('light')?'light':'dark'); alert('Salvo'); });
+        document.getElementById('back')?.addEventListener('click', renderMenuScreen);
+    }
+    
+    function profilePanel() {
+        appRoot.innerHTML = `<div class="glass-card"><h2>Perfil do Técnico</h2><p>Nome: Lenda do Futebol</p><p>Títulos: 0</p><p>Partidas: 0</p><p>Maior overall: ${userTeam?.overall||'--'}</p><button id="back">Voltar</button></div>`;
+        document.getElementById('back')?.addEventListener('click', renderMenuScreen);
+    }
+    
+    async function renderMenuScreen() { currentScreen='menu'; const menuHtml = renderMenu(); appRoot.innerHTML = menuHtml; attachMenuEvents(); }
+    function attachMenuEvents() {
+        document.querySelectorAll('.menu-item').forEach(el => {
+            el.addEventListener('click', async (e) => {
+                const action = el.dataset.action;
+                if(action === 'draft_mundial') await startDraft();
+                else if(action === 'jogar') await selectCupScreen();
+                else if(action === 'copa_histórica') await selectCupScreen();
+                else if(action === 'ranking') await renderRankings();
+                else if(action === 'conquistas') await showAchievements();
+                else if(action === 'configurações') settingsPanel();
+                else if(action === 'perfil') profilePanel();
+                else if(action === 'coleção') alert('Coleção de jogadores em breve');
+                else if(action === 'estatísticas') alert('Estatísticas detalhadas em desenvolvimento');
+                else if(action === 'carreira') alert('Modo Carreira - Em breve');
+                else alert(`Modo ${action} em desenvolvimento avançado`);
+            });
+        });
+    }
+    
+    // PWA Service Worker registration
+    if('serviceWorker' in navigator) {
+        const swCode = `self.addEventListener('fetch', e => { e.respondWith(fetch(e.request).catch(()=>new Response('Offline'))); });`;
+        const blobSw = new Blob([swCode], {type:'application/javascript'});
+        const swUrl = URL.createObjectURL(blobSw);
+        navigator.serviceWorker.register(swUrl).then(reg => console.log('SW registered', reg));
+    }
+    
+    // Web Animations API demo
+    function animateEntry() { const title = document.querySelector('.neon-text'); if(title) title.animate([{opacity:0, transform:'translateY(-20px)'},{opacity:1, transform:'translateY(0)'}], {duration:800, fill:'forwards'}); }
+    
+    // Main init
+    window.addEventListener('load', async () => {
+        dbManager = await buildDatabase();
+        renderMenuScreen();
+        if(localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+        animateEntry();
+        audioCtx.resume().catch(e=>console.log);
+    });
+    
+    // WebSocket placeholder (futuro online)
+    const wsDummy = new WebSocket('wss://echo.websocket.org'); wsDummy.onopen = () => console.log('WebSocket ready for future multiplayer');
+    // IndexedDB extra stats save simulation
+    window.addEventListener('beforeunload', () => { if(dbManager) dbManager.save('profile', [{key:'stats', wins:0, goals:0}]); });
+</script>
+</body>
+</html>
